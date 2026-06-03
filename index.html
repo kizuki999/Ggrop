@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>pppplrrav</title>
+    <style>
+        :root {
+            --heart-color: #e91e63;
+            --bg-color: #f0f0f0;
+            --envelope-color: #ffffff;
+            --parchment-base: #f1e4c3;
+            --parchment-shadow: #dfcf9d;
+            --ink-color: #4a3319;
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background-color: var(--bg-color);
+            font-family: 'Courier New', Courier, monospace;
+            overflow: hidden;
+        }
+
+        /* --- FIXED CAMERA BUTTON --- */
+        .click-me {
+            position: fixed; 
+            top: 20px;      
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: var(--heart-color);
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 50px;
+            font-weight: bold;
+            cursor: pointer;
+            animation: bounce 2s infinite;
+            z-index: 100;
+        }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% {transform: translate(-50%, 0);}
+            40% {transform: translate(-50%, -10px);}
+        }
+
+        /* --- ENVELOPE STRUCTURAL FIXES --- */
+        .envelope-wrapper { 
+            position: relative; 
+            cursor: pointer; 
+            width: 320px;
+            height: 220px;
+        }
+        
+        .envelope {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 320px; 
+            height: 220px;
+            background-color: var(--envelope-color);
+            border-bottom-left-radius: 8px; 
+            border-bottom-right-radius: 8px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            overflow: visible;
+        }
+
+        /* The Top Flap */
+        .envelope::before {
+            content: ""; 
+            position: absolute; 
+            top: 0; 
+            left: 0;
+            z-index: 4;
+            border-top: 120px solid #f7f7f7;
+            border-left: 160px solid transparent; 
+            border-right: 160px solid transparent;
+            transform-origin: top; 
+            transition: transform 0.4s ease-in-out;
+        }
+
+        /* The Side and Bottom Folds */
+        .envelope::after {
+            content: ""; 
+            position: absolute; 
+            top: 0;
+            left: 0;
+            z-index: 2;
+            width: 0; 
+            height: 0;
+            border-top: 110px solid transparent;
+            border-left: 160px solid var(--envelope-color);
+            border-right: 160px solid var(--envelope-color);
+            border-bottom: 110px solid #eeeeee;
+            border-bottom-left-radius: 8px; 
+            border-bottom-right-radius: 8px;
+        }
+
+        /* The Letter Inside (Hidden deeper at start) */
+        .letter {
+            position: absolute; 
+            bottom: 5px; 
+            left: 5%;
+            width: 90%; 
+            height: 200px;
+            background: radial-gradient(circle, var(--parchment-base) 60%, var(--parchment-shadow) 100%);
+            padding: 20px; 
+            box-sizing: border-box; 
+            z-index: 1; /* Hidden behind front folds (z-index: 2) */
+            transition: transform 0.5s ease-in-out, z-index 0.5s;
+            border: 1px solid #cbb887;
+            overflow-y: auto; /* Adds custom scroll inside the letter if text is long */
+        }
+
+        .letter p {
+            margin: 0 0 10px 0;
+            line-height: 1.4;
+            color: var(--ink-color);
+            font-size: 13px;
+        }
+
+        /* --- OPEN ANIMATION STATE --- */
+        .envelope-wrapper.open .envelope::before { 
+            transform: rotateX(180deg); 
+            z-index: 0; 
+        }
+        
+        .envelope-wrapper.open .letter { 
+            transform: translateY(-150px); 
+            z-index: 3; /* Pops completely to the front layer */
+        }
+
+        /* The Heart Seal */
+        .heart {
+            position: absolute; 
+            top: 50%; 
+            left: 50%;
+            width: 25px; 
+            height: 25px; 
+            background: var(--heart-color);
+            z-index: 5; 
+            transform: translate(-50%, -20%) rotate(45deg);
+            transition: opacity 0.3s;
+        }
+        
+        .heart::before, .heart::after {
+            content: ""; 
+            position: absolute; 
+            width: 25px; 
+            height: 25px;
+            background: var(--heart-color); 
+            border-radius: 50%;
+        }
+        .heart::before { left: -12px; } 
+        .heart::after { top: -12px; }
+        
+        .envelope-wrapper.open .heart { 
+            opacity: 0; 
+        }
+
+        /* --- GALLERY MODAL --- */
+        .modal {
+            display: none; 
+            position: fixed; 
+            top: 0; 
+            left: 0;
+            width: 100%; 
+            height: 100%; 
+            background: rgba(0,0,0,0.9);
+            z-index: 1000; 
+            justify-content: center; 
+            align-items: center;
+        }
+
+        .modal-content {
+            background: #1a1a1a; 
+            padding: 40px; 
+            border-radius: 15px;
+            max-width: 800px; 
+            width: 90%; 
+            max-height: 80vh; 
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .gallery-grid {
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); 
+            gap: 20px;
+        }
+
+        .photo-frame {
+            background: white; 
+            padding: 8px 8px 25px 8px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5); 
+            cursor: zoom-in;
+            transition: transform 0.2s;
+        }
+        .photo-frame:hover { transform: scale(1.03); }
+        .photo-frame img { width: 100%; height: 150px; object-fit: cover; }
+
+        .close-btn {
+            position: absolute; 
+            top: 10px; 
+            right: 20px;
+            font-size: 30px; 
+            color: white; 
+            background: none; 
+            border: none; 
+            cursor: pointer;
+        }
+
+        /* --- ZOOM OVERLAY --- */
+        #zoomView {
+            display: none; 
+            position: fixed; 
+            top: 0; 
+            left: 0;
+            width: 100%; 
+            height: 100%; 
+            background: rgba(0,0,0,1);
+            z-index: 2000; 
+            justify-content: center; 
+            align-items: center;
+            cursor: zoom-out;
+        }
+        #zoomView img {
+            max-width: 95%; 
+            max-height: 95%;
+            box-shadow: 0 0 30px rgba(255,255,255,0.1);
+            animation: zoomIn 0.3s ease-out;
+        }
+        @keyframes zoomIn {
+            from { transform: scale(0.7); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <button class="click-me" onclick="openGallery()">📸</button>
+
+    <div class="envelope-wrapper" onclick="toggleLetter()">
+        <div class="envelope">
+            <div class="letter">
+                <p><strong>HAPPY MONTHSAR, BABE</strong></p>
+                <p>I honestly can’t thank God enough for putting you in my life. You’re everything I’ve ever wanted, and truth be told, I don’t want anything else from this world anymore—only you. Thank you for a wonderful two months, love!</p>
+            </div>
+        </div>
+        <div class="heart"></div>
+    </div>
+
+    <div class="modal" id="galleryModal">
+        <div class="modal-content">
+            <button class="close-btn" onclick="closeGallery()">&times;</button>
+            <div class="gallery-grid">
+                <div class="photo-frame" onclick="zoomImage(this)">
+                    <img src="ioi.jpg" alt="1">
+                </div>
+                <div class="photo-frame" onclick="zoomImage(this)">
+                    <img src="uiu.jpg" alt="2">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="zoomView" onclick="closeZoom()">
+        <img id="zoomedImg" src="" alt="Zoomed View">
+    </div>
+
+    <script>
+        function toggleLetter() { document.querySelector('.envelope-wrapper').classList.toggle('open'); }
+        function openGallery() { document.getElementById('galleryModal').style.display = 'flex'; }
+        function closeGallery() { document.getElementById('galleryModal').style.display = 'none'; }
+
+        function zoomImage(frame) {
+            const imgSrc = frame.querySelector('img').src;
+            document.getElementById('zoomedImg').src = imgSrc;
+            document.getElementById('zoomView').style.display = 'flex';
+        }
+
+        function closeZoom() {
+            document.getElementById('zoomView').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
